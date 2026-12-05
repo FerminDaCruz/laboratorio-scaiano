@@ -1663,3 +1663,15 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
   también muestra lo facturado y no tiene clave
 
 ---
+
+### [2026-12-05] Inicio y Liquidaciones · La clave se pide en cada entrada
+
+**Hecho**
+- A pedido del usuario, la clave de Inicio y Liquidaciones ya no queda recordada en la
+  pestaña: se pide cada vez que se entra a una de las dos páginas (al recargar, o al ir a
+  otra pantalla y volver), aunque se haya ingresado hace un momento
+- `src/components/layout/clave-reservada.tsx`: se sacó el `sessionStorage`; lo abierto vive
+  solo mientras la página está en pantalla
+- `tsc` y `npm run build` pasan
+
+---

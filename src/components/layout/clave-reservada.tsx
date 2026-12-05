@@ -1,14 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { rpcNueva } from "@/lib/supabase";
 
 /**
@@ -16,9 +15,9 @@ import { rpcNueva } from "@/lib/supabase";
  * aparte del login. Es una cortina, no seguridad: la clave se verifica en la base
  * (`verificar_clave_reservada`), pero los datos siguen protegidos solo por RLS.
  *
- * Una vez abierta, queda abierta en esta pestaña hasta cerrarla.
+ * Se pide cada vez que se entra a la página: no se recuerda en ningún lado, así que
+ * al ir a otra pantalla y volver, o al recargar, hay que ingresarla de nuevo.
  */
-const CLAVE_DESBLOQUEO = "lab:clave-reservada";
 
 const esquema = z.object({
   clave: z.string().min(1, "Ingresá la clave."),
@@ -26,29 +25,8 @@ const esquema = z.object({
 
 type Datos = z.infer<typeof esquema>;
 
-function yaDesbloqueado(): boolean {
-  try {
-    return sessionStorage.getItem(CLAVE_DESBLOQUEO) === "ok";
-  } catch {
-    return false;
-  }
-}
-
-function recordarDesbloqueo() {
-  try {
-    sessionStorage.setItem(CLAVE_DESBLOQUEO, "ok");
-  } catch {
-    // sin almacenamiento: se vuelve a pedir al cambiar de página
-  }
-}
-
 export function ClaveReservada({ children }: { children: React.ReactNode }) {
-  // null hasta leer sessionStorage, que no existe en el prerender
-  const [abierto, setAbierto] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setAbierto(yaDesbloqueado());
-  }, []);
+  const [abierto, setAbierto] = useState(false);
 
   const {
     register,
@@ -74,11 +52,9 @@ export function ClaveReservada({ children }: { children: React.ReactNode }) {
       setError("clave", { message: "La clave no es correcta." });
       return;
     }
-    recordarDesbloqueo();
     setAbierto(true);
   }
 
-  if (abierto === null) return <Skeleton className="h-40 w-full max-w-sm" />;
   if (abierto) return children;
 
   return (
