@@ -1639,3 +1639,27 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
 - `docs/design-system.md` no documenta el logo: agregarlo si se aprueba cómo quedó
 
 ---
+
+### [2026-12-05] Inicio y Liquidaciones · Clave para ver la facturación
+
+**Hecho**
+- Inicio (facturación del mes) y Liquidaciones piden una clave aparte del login. Hasta
+  ingresarla no se consulta nada; una vez abierta, queda abierta en esa pestaña
+  (`sessionStorage`) y sirve para las dos páginas
+- Migración `20261205090000_clave_reservada.sql`: tabla `clave_reservada` (una fila, solo el
+  hash bcrypt de pgcrypto, RLS activa sin políticas), `verificar_clave_reservada(clave)`
+  para usuarios habilitados y `fijar_clave_reservada(clave)`, que solo se puede llamar desde
+  el panel. La clave no viaja en el JavaScript
+- `src/components/layout/clave-reservada.tsx`: el formulario, con el mismo armado que el login.
+  Las dos páginas quedan envueltas en `<ClaveReservada>`
+- Ayudante para el panel: `supabase/snippets/clave-reservada.sql`
+- `tsc` y `npm run build` pasan
+
+**Pendiente / bloqueado**
+- Aplicar la migración en la nube y fijar la clave con el snippet. Hasta entonces las dos
+  páginas muestran "No se pudo verificar la clave"
+- Regenerar `database.types.ts` y pasar la llamada de `rpcNueva` a `rpc`
+- Es una cortina, no RLS: un usuario habilitado puede leer esos datos por la API. Reportes
+  también muestra lo facturado y no tiene clave
+
+---

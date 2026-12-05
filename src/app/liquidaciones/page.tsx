@@ -16,6 +16,7 @@ import {
   type Periodo,
 } from "@/components/liquidaciones/consultas";
 import { ErrorConsulta } from "@/components/listado/pagina-listado";
+import { ClaveReservada } from "@/components/layout/clave-reservada";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +41,14 @@ const MESES = [
 ];
 
 export default function LiquidacionesPage() {
+  return (
+    <ClaveReservada>
+      <Liquidaciones />
+    </ClaveReservada>
+  );
+}
+
+function Liquidaciones() {
   const ahora = new Date();
   const mesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);
 

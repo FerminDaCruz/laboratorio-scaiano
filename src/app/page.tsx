@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { resumenTablero, type ResumenTablero } from "@/components/reportes/consultas";
 import { ErrorConsulta } from "@/components/listado/pagina-listado";
+import { ClaveReservada } from "@/components/layout/clave-reservada";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -45,6 +46,14 @@ function Tarjeta({
 }
 
 export default function TableroPage() {
+  return (
+    <ClaveReservada>
+      <Tablero />
+    </ClaveReservada>
+  );
+}
+
+function Tablero() {
   const ahora = new Date();
   const anio = ahora.getFullYear();
   const mes = ahora.getMonth() + 1;
