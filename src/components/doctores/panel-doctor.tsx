@@ -26,6 +26,7 @@ import { formatARS, type Centavos } from "@/lib/money";
 import type { Doctor, ObraSocial } from "@/lib/tipos";
 import {
   CODIGO_DUPLICADO,
+  domicilioCompleto,
   fichaConFormato,
   guardarDoctor,
   proximaFichaLibre,
@@ -166,13 +167,7 @@ function DetalleDoctor({
   onEditar: () => void;
 }) {
   const obra = obrasSociales.find((o) => o.id === doctor.obra_social_id);
-  const domicilio = [
-    doctor.domicilio,
-    doctor.piso ? `Piso ${doctor.piso}` : null,
-    doctor.departamento ? `Dto. ${doctor.departamento}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const domicilio = domicilioCompleto(doctor);
 
   return (
     <div className="flex flex-col gap-4">

@@ -2,7 +2,12 @@
 
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import { listarDoctores, listarObrasSociales, type EstadoFiltro } from "@/components/doctores/datos";
+import {
+  domicilioCompleto,
+  listarDoctores,
+  listarObrasSociales,
+  type EstadoFiltro,
+} from "@/components/doctores/datos";
 import { PanelDoctor } from "@/components/doctores/panel-doctor";
 import { SelectSimple } from "@/components/formulario/select-simple";
 import {
@@ -56,13 +61,9 @@ export default function DoctoresPage() {
   const columnas: Columna<Doctor>[] = [
     { clave: "ficha", titulo: "Ficha", mono: true, numerica: true, ancho: "w-20", render: (d) => d.ficha },
     { clave: "nombre", titulo: "Nombre", render: (d) => d.nombre },
+    { clave: "domicilio", titulo: "Domicilio", render: (d) => domicilioCompleto(d) || "—" },
     { clave: "localidad", titulo: "Localidad", render: (d) => d.localidad ?? "—" },
     { clave: "telefono", titulo: "Teléfono", render: (d) => d.telefono ?? "—" },
-    {
-      clave: "obra",
-      titulo: "Obra social",
-      render: (d) => obrasSociales.find((o) => o.id === d.obra_social_id)?.nombre ?? "—",
-    },
     {
       clave: "estado",
       titulo: "Estado",

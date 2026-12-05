@@ -1686,3 +1686,23 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
 - `tsc` y `npm run build` pasan
 
 ---
+
+### [2026-12-05] Doctores · El listado muestra el domicilio
+
+**Hecho**
+- `/doctores`: columna nueva "Domicilio" entre Nombre y Localidad, con calle, piso y
+  departamento ("Calle 123 · Piso 2 · Dto. B"), o "—" si no hay nada cargado
+- `domicilioCompleto()` en `src/components/doctores/datos.ts` arma ese texto; el panel del
+  doctor ahora usa la misma función
+- `tsc` y `npm run build` pasan
+
+---
+
+### [2026-12-05] Doctores · Sin columna de obra social en el listado
+
+**Hecho**
+- `/doctores`: se quitó la columna "Obra social" de la tabla. El filtro por obra social y
+  el campo en la ficha del doctor siguen igual
+- `tsc` y `npm run build` pasan
+
+---

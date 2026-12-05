@@ -27,6 +27,15 @@ export type DatosDoctor = {
   notas: string | null;
 };
 
+/** "Calle 123 · Piso 2 · Dto. B", o "" si no tiene nada cargado. */
+export function domicilioCompleto(
+  d: Pick<Doctor, "domicilio" | "piso" | "departamento">,
+): string {
+  return [d.domicilio, d.piso ? `Piso ${d.piso}` : null, d.departamento ? `Dto. ${d.departamento}` : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /** El código 23505 de Postgres es "valor duplicado en índice único". */
 export const CODIGO_DUPLICADO = "23505";
 
