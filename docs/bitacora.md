@@ -1675,3 +1675,14 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
 - `tsc` y `npm run build` pasan
 
 ---
+
+### [2026-12-05] Liquidaciones · Doctor y saldo final en negrita
+
+**Hecho**
+- En la liquidación impresa (`src/components/documentos/liquidacion.tsx`), la línea
+  "dr/a: nombre (ficha N)" va en negrita
+- La fila "saldo final" del resumen va en negrita y en mayúsculas ("SALDO FINAL"), con el
+  importe también en negrita
+- `tsc` y `npm run build` pasan
+
+---

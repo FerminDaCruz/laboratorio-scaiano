@@ -47,6 +47,8 @@ export function DocumentoLiquidacion({
         .liquidacion .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .liquidacion .saldos { margin-top: 6mm; width: 85mm; margin-left: auto; }
         .liquidacion .saldos td { border-top: 1px solid #000; }
+        .liquidacion .doctor { font-weight: 700; }
+        .liquidacion .saldos .saldo-final td { font-weight: 700; text-transform: uppercase; }
         .liquidacion .leyenda { margin-top: 6mm; text-align: center; text-transform: uppercase; }
 
         @media print {
@@ -74,7 +76,7 @@ export function DocumentoLiquidacion({
         </div>
 
         <h1>LIQUIDACIÓN {MESES[mes - 1].toUpperCase()} {anio}</h1>
-        <p>
+        <p className="doctor">
           dr/a: {doctor.nombre} (ficha {doctor.ficha})
         </p>
         {domicilio && <p>{domicilio}</p>}
@@ -125,7 +127,7 @@ export function DocumentoLiquidacion({
               <td>pagos del mes</td>
               <td className="num">{formatARS(liquidacion.pagos)}</td>
             </tr>
-            <tr>
+            <tr className="saldo-final">
               <td>saldo final</td>
               <td className="num">{formatARS(liquidacion.saldoFinal)}</td>
             </tr>
