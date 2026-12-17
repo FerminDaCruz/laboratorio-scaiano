@@ -224,3 +224,8 @@ docs/
 4. Si te topás con algo bloqueado (ver `docs/pendientes-externos.md`), dejá un `TODO`
    marcado y seguí con lo que sí se puede hacer. No inventes un reemplazo.
 5. No hagas commits. (Sí, de nuevo.)
+6. Cada vez que termines una modificación, cerrá la respuesta con un **mensaje de commit
+   en una línea** para que el usuario lo copie. Formato Conventional Commits, como los
+   del historial: `tipo: descripción` (`feat`, `fix`, `refactor`, `docs`, `style`,
+   `chore`), en español, en minúscula, en presente, sin punto final y sin superar los
+   72 caracteres. Solo el mensaje: el commit lo hace el usuario.

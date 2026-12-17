@@ -1706,3 +1706,13 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
 - `tsc` y `npm run build` pasan
 
 ---
+
+### [2026-12-17] Pagos · Botones debajo de Referencia
+
+**Hecho**
+- `/pagos`: la nota de campos obligatorios y los botones "Cancelar" y "Registrar pago"
+  pasan a estar dentro del bloque "Pago", debajo de Referencia y antes de "Trabajos del
+  mes", alineados con el ancho de los campos
+- `tsc` pasa
+
+---

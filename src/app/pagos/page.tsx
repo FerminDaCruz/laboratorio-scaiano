@@ -235,6 +235,19 @@ function Pagos() {
                 onChange={(e) => setReferencia(e.target.value)}
               />
             </Campo>
+
+            <NotaCamposRequeridos />
+
+            <AccionesFormulario
+              onCancelar={() => {
+                setImporte("");
+                setReferencia("");
+                setMoneda("pesos");
+                setErrores({});
+              }}
+              guardando={guardando}
+              etiqueta="Registrar pago"
+            />
           </div>
         </SeccionFormulario>
 
@@ -260,19 +273,6 @@ function Pagos() {
             )}
           </div>
         </SeccionFormulario>
-
-        <NotaCamposRequeridos />
-
-        <AccionesFormulario
-          onCancelar={() => {
-            setImporte("");
-            setReferencia("");
-            setMoneda("pesos");
-            setErrores({});
-          }}
-          guardando={guardando}
-          etiqueta="Registrar pago"
-        />
       </form>
 
       <Separator />
