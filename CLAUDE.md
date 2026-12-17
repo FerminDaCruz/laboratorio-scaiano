@@ -108,7 +108,7 @@ Cualquier otra cosa se pregunta antes.
 
 ### Las operaciones que mueven plata son funciones de base de datos
 
-Estas cinco **nunca** se implementan como una secuencia de inserts desde el cliente.
+Estas seis **nunca** se implementan como una secuencia de inserts desde el cliente.
 Van como funciones PL/pgSQL `SECURITY DEFINER` y se llaman con `supabase.rpc(...)`:
 
 1. `crear_orden` — asigna el número correlativo y **congela los precios del catálogo**.
@@ -119,6 +119,8 @@ Van como funciones PL/pgSQL `SECURITY DEFINER` y se llaman con `supabase.rpc(...
 3. `registrar_pago` — asiento + imputación FIFO
 4. `anular_remito` — genera un contra-asiento; **nunca borra ni edita**
 5. `cerrar_periodo` — valida y congela los saldos del mes
+6. `corregir_pago` — asiento de ajuste por la diferencia con el importe correcto, con
+   motivo obligatorio, y reacomoda la imputación. El pago original no se toca
 
 Razón: son transacciones multi-tabla. Si el navegador se cierra a la mitad, quedarían
 remitos sin asiento o saldos inconsistentes.
@@ -198,6 +200,9 @@ docs/
 - **Se cobra siempre en pesos**, pero algunos doctores pagan con dólares. El pago se registra
   en pesos y queda anotado que fue en dólares (`movimientos_cc.moneda`); la cotización a la
   que se tomó el dólar va en la referencia, que en ese caso es obligatoria.
+- **Un pago no se edita.** Si se cargó de más o de menos, se escribe el importe correcto
+  y queda un ajuste por la diferencia (`movimientos_cc.corrige_movimiento_id`), con el
+  motivo en la referencia. Cuenta como pago en el ticket, la liquidación y el cierre.
 - **Un remito emitido no se edita.** Para corregirlo se lo anula —queda el contra-asiento— y
   se emite uno nuevo con las mismas órdenes.
 - **"Ps" y "dto"** en la ficha del doctor son **piso y departamento** — parte del

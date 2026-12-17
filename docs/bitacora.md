@@ -1733,3 +1733,39 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
 - `tsc` y `npm run build` pasan
 
 ---
+
+### [2026-12-17] Pagos · Corrección de un pago por diferencia
+
+**Hecho**
+- Un pago cargado con el importe equivocado se corrige sin editarlo: en `/pagos`,
+  "Últimos pagos" tiene la acción **Corregir** (botón `ghost` en la fila). Se escribe el
+  importe correcto y el motivo (obligatorio), y queda un asiento de **ajuste** por la
+  diferencia atado al pago. La ayuda del campo dice si la deuda sube o baja y cuánto
+- Migración `20261217090000_corregir_pago.sql`:
+  - columna `movimientos_cc.corrige_movimiento_id` (solo en ajustes, con índice)
+  - función `corregir_pago(pago, importe_correcto, motivo)`, `SECURITY DEFINER`. Parte
+    del importe vigente (pago + correcciones anteriores), así que se puede corregir más de
+    una vez, y también llevar a cero (pago cargado al doctor equivocado)
+  - si se cargó de más: suelta lo que el pago había cancelado y cancela el ajuste contra
+    el propio pago, para que las deudas vuelvan a figurar con su fecha original; después
+    reaplica los créditos libres de lo más viejo a lo más nuevo, como `anular_remito`
+  - es un ajuste, así que entra aunque el mes del pago ya esté cerrado
+  - `cerrar_periodo` cuenta la corrección dentro de "pagos", no de "facturado"
+- La corrección cuenta como pago en el ticket del remito ("pagos del mes") y en la
+  liquidación. En cuenta corriente figura como "Corrección de pago", con el motivo
+- En "Últimos pagos" el importe es el vigente; si se corrigió, debajo dice lo cargado
+  y cada corrección con su fecha y motivo
+- Test nuevo `supabase/tests/corregir-pago.sql`: corregir para abajo, para arriba, a cero
+  y por encima de la deuda; verifica saldo, deuda − crédito = saldo, antigüedad y que el
+  pago original no cambió; rechaza sin motivo y sin diferencia
+- `CLAUDE.md`: `corregir_pago` pasa a la lista de funciones que mueven plata
+- `tsc` y `npm run build` pasan
+
+**Pendiente / bloqueado**
+- Aplicar la migración en la nube y correr el test (no se corrió: no se aplicó nada).
+  Hasta entonces "Corregir" falla con "No se pudo corregir el pago" y "Últimos pagos"
+  no carga, porque consulta `corrige_movimiento_id`
+- Regenerar `database.types.ts` y pasar `corregirPago` de `rpcNueva` a `rpc`
+- Verlo en el navegador
+
+---

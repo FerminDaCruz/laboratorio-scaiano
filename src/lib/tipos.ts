@@ -173,4 +173,6 @@ export type MovimientoCC = {
   moneda: MonedaPago;
   referencia: string | null;
   anula_movimiento_id: number | null;
+  /** En un ajuste: el pago cuyo importe corrige. La referencia lleva el motivo. */
+  corrige_movimiento_id: number | null;
 };

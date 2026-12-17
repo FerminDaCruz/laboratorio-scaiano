@@ -1,6 +1,6 @@
 import { rangoDelMes } from "@/components/liquidaciones/consultas";
 import { centavosDesdeNumeric, numericParaPostgres, type Centavos } from "@/lib/money";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, rpcNueva } from "@/lib/supabase";
 import type { Doctor, MedioPago, MonedaPago, MovimientoCC, TipoMovimiento } from "@/lib/tipos";
 
 export type EstadoCuenta = "a_favor" | "al_dia" | "con_deuda" | "vencida";
@@ -218,10 +218,20 @@ export async function registrarPago(datos: {
   return { aFavor: centavosDesdeNumeric(r.a_favor) };
 }
 
-export type PagoListado = MovimientoCC & { doctor: { nombre: string; ficha: number } | null };
+/** Una corrección de importe hecha sobre un pago. */
+export type CorreccionDePago = { id: number; fecha: string; importe: Centavos; motivo: string | null };
+
+export type PagoListado = MovimientoCC & {
+  doctor: { nombre: string; ficha: number } | null;
+  /** Correcciones del importe, de la más vieja a la más nueva. */
+  correcciones: CorreccionDePago[];
+  /** Lo que vale hoy el pago: lo cargado más sus correcciones. Positivo. */
+  importeVigente: Centavos;
+};
 
 export async function listarPagos(limite = 50): Promise<PagoListado[]> {
-  const { data, error } = await getSupabase()
+  const supabase = getSupabase();
+  const { data, error } = await supabase
     .from("movimientos_cc")
     .select("*, doctores(nombre, ficha)")
     .eq("tipo", "pago")
@@ -230,7 +240,7 @@ export async function listarPagos(limite = 50): Promise<PagoListado[]> {
     .limit(limite);
   if (error) throw error;
 
-  return (data ?? []).map((fila) => {
+  const pagos = (data ?? []).map((fila) => {
     const { doctores, ...resto } = fila as Record<string, unknown> & {
       importe: number;
       doctores: { nombre: string; ficha: number } | null;
@@ -244,4 +254,58 @@ export async function listarPagos(limite = 50): Promise<PagoListado[]> {
       doctor: doctores,
     };
   });
+
+  const correcciones = await correccionesDePagos(pagos.map((p) => p.id));
+  return pagos.map((p) => {
+    const propias = correcciones.get(p.id) ?? [];
+    // Una corrección positiva sube la deuda: le resta al pago.
+    const importeVigente = -p.importe - propias.reduce((suma, c) => suma + c.importe, 0);
+    return { ...p, correcciones: propias, importeVigente };
+  });
+}
+
+/** Las correcciones de cada pago, agrupadas por el id del pago. */
+async function correccionesDePagos(pagoIds: number[]): Promise<Map<number, CorreccionDePago[]>> {
+  const porPago = new Map<number, CorreccionDePago[]>();
+  if (pagoIds.length === 0) return porPago;
+
+  // `corrige_movimiento_id` todavía no está en los tipos generados.
+  const consulta = getSupabase().from("movimientos_cc").select("*") as unknown as {
+    in: (columna: string, valores: number[]) => {
+      order: (columna: string) => Promise<{ data: Record<string, unknown>[] | null; error: Error | null }>;
+    };
+  };
+  const { data, error } = await consulta.in("corrige_movimiento_id", pagoIds).order("id");
+  if (error) throw error;
+
+  for (const fila of data ?? []) {
+    const pago = fila.corrige_movimiento_id as number;
+    porPago.set(pago, [
+      ...(porPago.get(pago) ?? []),
+      {
+        id: fila.id as number,
+        fecha: fila.fecha as string,
+        importe: centavosDesdeNumeric(fila.importe as number),
+        motivo: (fila.referencia as string) ?? null,
+      },
+    ]);
+  }
+  return porPago;
+}
+
+/**
+ * Corrige el importe de un pago mal cargado. El pago no se edita: queda un asiento de
+ * ajuste por la diferencia con el motivo, y el servidor reacomoda lo que el pago cancela.
+ */
+export async function corregirPago(datos: {
+  pagoId: number;
+  importeCorrecto: Centavos;
+  motivo: string;
+}): Promise<{ diferencia: Centavos }> {
+  const r = await rpcNueva<{ diferencia: number }>("corregir_pago", {
+    p_pago_id: datos.pagoId,
+    p_importe_correcto: numericParaPostgres(datos.importeCorrecto),
+    p_motivo: datos.motivo,
+  });
+  return { diferencia: centavosDesdeNumeric(r.diferencia) };
 }

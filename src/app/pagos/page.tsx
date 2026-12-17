@@ -10,6 +10,7 @@ import {
   type PagoListado,
   type TrabajoDelMes,
 } from "@/components/cc/consultas";
+import { DialogoCorregirPago } from "@/components/cc/dialogo-corregir-pago";
 import { TablaTrabajosDelMes } from "@/components/cc/tabla-trabajos-del-mes";
 import { listarDoctoresParaCombo, saldoDeDoctor } from "@/components/doctores/datos";
 import {
@@ -22,6 +23,7 @@ import { Combobox } from "@/components/formulario/combobox";
 import { InputMonto } from "@/components/formulario/input-monto";
 import { SelectSimple } from "@/components/formulario/select-simple";
 import { ErrorConsulta } from "@/components/listado/pagina-listado";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,6 +76,7 @@ function Pagos() {
   }>({});
   const enDolares = moneda === "dolares";
   const [guardando, setGuardando] = useState(false);
+  const [pagoACorregir, setPagoACorregir] = useState<PagoListado | null>(null);
 
   const { consulta: consultaDoctores } = useConsulta<Doctor[]>(
     () => listarDoctoresParaCombo(),
@@ -299,6 +302,7 @@ function Pagos() {
                     <TableHead className="w-28">Pagó en</TableHead>
                     <TableHead>Referencia</TableHead>
                     <TableHead className="text-right">Importe</TableHead>
+                    <TableHead className="w-28" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -308,8 +312,25 @@ function Pagos() {
                       <TableCell>{p.doctor?.nombre ?? "—"}</TableCell>
                       <TableCell>{p.medio ? ETIQUETA_MEDIO[p.medio] : "—"}</TableCell>
                       <TableCell>{ETIQUETA_MONEDA[p.moneda]}</TableCell>
-                      <TableCell>{p.referencia ?? "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatARS(-p.importe)}</TableCell>
+                      <TableCell>
+                        {p.referencia ?? "—"}
+                        {p.correcciones.map((c) => (
+                          <span key={c.id} className="block text-xs text-ink-3">
+                            corregido el {formatFechaCorta(c.fecha)} · {c.motivo ?? "sin motivo"}
+                          </span>
+                        ))}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {formatARS(p.importeVigente)}
+                        {p.correcciones.length > 0 && (
+                          <span className="block text-xs text-ink-3">cargado {formatARS(-p.importe)}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" onClick={() => setPagoACorregir(p)}>
+                          Corregir
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -318,6 +339,16 @@ function Pagos() {
           </div>
         )}
       </section>
+
+      <DialogoCorregirPago
+        pago={pagoACorregir}
+        onCerrar={() => setPagoACorregir(null)}
+        onCorregido={() => {
+          setPagoACorregir(null);
+          recargarPagos();
+          recargarCuenta();
+        }}
+      />
     </div>
   );
 }

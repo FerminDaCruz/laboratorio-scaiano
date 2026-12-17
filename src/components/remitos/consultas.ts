@@ -231,7 +231,7 @@ export async function resumenDeCuenta(
 ): Promise<ResumenCuenta> {
   const { data, error } = await getSupabase()
     .from("movimientos_cc")
-    .select("fecha, importe, remito_id, tipo")
+    .select("*")
     .eq("doctor_id", doctorId)
     .order("fecha");
   if (error) throw error;
@@ -250,7 +250,9 @@ export async function resumenDeCuenta(
       saldoAnterior += importe;
       continue;
     }
-    if (importe > 0) facturadoMes += importe;
+    // La corrección de un pago va con los pagos aunque suba la deuda: no es algo facturado.
+    const correccionDePago = (m as Record<string, unknown>).corrige_movimiento_id != null;
+    if (importe > 0 && !correccionDePago) facturadoMes += importe;
     else pagosMes += -importe;
   }
 

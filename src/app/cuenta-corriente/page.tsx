@@ -241,7 +241,7 @@ function DetalleCuenta({ doctorId }: { doctorId: number }) {
                   <TableRow key={m.id}>
                     <TableCell>{formatFechaCorta(m.fecha)}</TableCell>
                     <TableCell>
-                      {ETIQUETA_TIPO_MOVIMIENTO[m.tipo]}
+                      {m.corrige_movimiento_id ? "Corrección de pago" : ETIQUETA_TIPO_MOVIMIENTO[m.tipo]}
                       {m.moneda === "dolares" && <span className="text-ink-3"> · en dólares</span>}
                     </TableCell>
                     <TableCell>{m.referencia ?? "—"}</TableCell>

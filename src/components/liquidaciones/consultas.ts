@@ -137,7 +137,7 @@ export async function liquidacionesDelMes(
   // Saldos del mes, por doctor.
   const { data: movimientos, error: errorMovimientos } = await supabase
     .from("movimientos_cc")
-    .select("doctor_id, fecha, importe")
+    .select("*")
     .in("doctor_id", [...doctoresConRemito])
     .lt("fecha", hasta);
   if (errorMovimientos) throw errorMovimientos;
@@ -148,8 +148,11 @@ export async function liquidacionesDelMes(
     const importe = centavosDesdeNumeric(m.importe as number);
     const acumulado = saldos.get(doctor) ?? { anterior: 0, facturado: 0, pagos: 0 };
 
+    // La corrección de un pago va con los pagos aunque suba la deuda: no es algo facturado.
+    const correccionDePago = (m as Record<string, unknown>).corrige_movimiento_id != null;
+
     if ((m.fecha as string) < desde) acumulado.anterior += importe;
-    else if (importe > 0) acumulado.facturado += importe;
+    else if (importe > 0 && !correccionDePago) acumulado.facturado += importe;
     else acumulado.pagos += -importe;
 
     saldos.set(doctor, acumulado);
