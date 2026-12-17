@@ -1,7 +1,7 @@
 import { FILAS_POR_PAGINA } from "@/components/listado/pagina-listado";
 import { centavosDesdeNumeric, numericParaPostgres, type Centavos } from "@/lib/money";
 import { getSupabase, rpcNueva } from "@/lib/supabase";
-import type { Orden, Remito } from "@/lib/tipos";
+import type { Orden, OrdenItem, Remito } from "@/lib/tipos";
 
 /** Los datos del doctor que salen impresos en el remito, para la entrega. */
 export type DoctorDelRemito = {
@@ -21,15 +21,23 @@ export type RemitoConDoctor = Remito & {
   ajuste_motivo: string | null;
 };
 
+/** Un trabajo de la orden, tal como se describe en el remito. */
+export type ItemDeRemito = Pick<
+  OrdenItem,
+  "id" | "cantidad" | "piezas" | "posicion" | "subtotal" | "ajuste" | "ajuste_tipo" | "ajuste_valor" | "ajuste_motivo" | "importe"
+> & { trabajo: { codigo: string; titulo: string } | null };
+
 export type LineaRemito = {
   id: number;
   importe: Centavos;
   /** El importe de la línea ya incluye el ajuste de la orden; se muestra desglosado. */
   orden:
-    | (Pick<Orden, "id" | "numero" | "paciente" | "fecha"> & {
+    | (Pick<Orden, "id" | "numero" | "paciente" | "fecha" | "color"> & {
         ajuste: Centavos;
         ajuste_pct: number | null;
         ajuste_motivo: string | null;
+        /** Los trabajos de la orden, en el orden en que se cargaron. */
+        items: ItemDeRemito[];
       })
     | null;
 };
@@ -98,18 +106,42 @@ export async function buscarRemitoPorNumero(numero: number): Promise<RemitoConDo
   };
 }
 
-/** La orden de una línea, con el ajuste ya pasado a centavos. */
+/** Un ítem de la orden, con los montos pasados a centavos. */
+function aItemDeRemito(crudo: Record<string, unknown>): ItemDeRemito {
+  const subtotal = centavosDesdeNumeric((crudo.subtotal as number) ?? 0);
+  const ajuste = centavosDesdeNumeric((crudo.ajuste as number) ?? 0);
+  return {
+    id: crudo.id as number,
+    cantidad: crudo.cantidad as number,
+    piezas: (crudo.piezas as string) ?? null,
+    posicion: crudo.posicion as number,
+    subtotal,
+    ajuste,
+    ajuste_tipo: (crudo.ajuste_tipo as OrdenItem["ajuste_tipo"]) ?? null,
+    ajuste_valor: (crudo.ajuste_valor as number) ?? null,
+    ajuste_motivo: (crudo.ajuste_motivo as string) ?? null,
+    importe: subtotal + ajuste,
+    trabajo: (crudo.trabajos as ItemDeRemito["trabajo"]) ?? null,
+  };
+}
+
+/** La orden de una línea, con el ajuste ya pasado a centavos y sus trabajos. */
 function aOrdenDeLinea(cruda: unknown): LineaRemito["orden"] {
   if (!cruda) return null;
   const fila = cruda as Record<string, unknown>;
+  const items = ((fila.orden_items as Record<string, unknown>[]) ?? [])
+    .map(aItemDeRemito)
+    .sort((a, b) => a.posicion - b.posicion);
   return {
     id: fila.id as number,
     numero: fila.numero as number,
     paciente: fila.paciente as string,
     fecha: fila.fecha as string,
+    color: (fila.color as string) ?? null,
     ajuste: centavosDesdeNumeric((fila.ajuste as number) ?? 0),
     ajuste_pct: (fila.ajuste_pct as number) ?? null,
     ajuste_motivo: (fila.ajuste_motivo as string) ?? null,
+    items,
   };
 }
 
@@ -117,7 +149,7 @@ export async function listarLineasDeRemito(remitoId: number): Promise<LineaRemit
   const { data, error } = await getSupabase()
     .from("remito_lineas")
     .select(
-      "id, importe, ordenes(id, numero, paciente, fecha, ajuste, ajuste_pct, ajuste_motivo)",
+      "id, importe, ordenes(id, numero, paciente, fecha, color, ajuste, ajuste_pct, ajuste_motivo, orden_items(id, cantidad, piezas, posicion, subtotal, ajuste, ajuste_tipo, ajuste_valor, ajuste_motivo, trabajos(codigo, titulo)))",
     )
     .eq("remito_id", remitoId);
   if (error) throw error;

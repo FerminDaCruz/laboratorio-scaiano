@@ -24,8 +24,10 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConsulta } from "@/hooks/use-consulta";
+import { formatPieza } from "@/lib/fdi";
 import { formatFechaCorta, formatFechaLarga, formatOT, formatRemito } from "@/lib/format";
 import { formatARS } from "@/lib/money";
+import { describirAjusteItem } from "@/components/ordenes/consultas";
 import { anularRemito, listarLineasDeRemito, type LineaRemito, type RemitoConDoctor } from "./consultas";
 
 export function PanelRemito({
@@ -125,12 +127,31 @@ function DetalleRemito({ remito, onCambio }: { remito: RemitoConDoctor; onCambio
           <ul className="flex flex-col">
             {consulta.datos.map((linea) => (
               <li key={linea.id} className="flex justify-between gap-3 border-b border-border py-2">
-                <span>
-                  <span className="font-mono">{linea.orden ? formatOT(linea.orden.numero) : "—"}</span>{" "}
-                  {linea.orden?.paciente ?? ""}
-                  {linea.orden ? (
-                    <span className="text-ink-3"> · {formatFechaCorta(linea.orden.fecha)}</span>
-                  ) : null}
+                <span className="flex flex-col">
+                  <span>
+                    <span className="font-mono">{linea.orden ? formatOT(linea.orden.numero) : "—"}</span>{" "}
+                    {linea.orden?.paciente ?? ""}
+                    {linea.orden ? (
+                      <span className="text-ink-3"> · {formatFechaCorta(linea.orden.fecha)}</span>
+                    ) : null}
+                  </span>
+                  {(linea.orden?.items ?? []).map((item) => {
+                    const ajusteItem = describirAjusteItem(item);
+                    return (
+                      <span key={item.id} className="text-xs text-ink-3">
+                        {item.cantidad} × {item.trabajo?.titulo ?? "—"}
+                        {item.piezas ? ` · piezas ${formatPieza(item.piezas)}` : ""}
+                        {ajusteItem ? ` · ${ajusteItem}` : ""}
+                        {item.ajuste_motivo ? ` · ${item.ajuste_motivo}` : ""}
+                        {(linea.orden?.items.length ?? 0) > 1 ? (
+                          <span className="tabular-nums"> · {formatARS(item.importe)}</span>
+                        ) : null}
+                      </span>
+                    );
+                  })}
+                  {linea.orden?.color && (
+                    <span className="text-xs text-ink-3">color {linea.orden.color}</span>
+                  )}
                 </span>
                 <span className="tabular-nums">{formatARS(linea.importe)}</span>
               </li>

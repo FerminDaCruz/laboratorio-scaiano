@@ -2,7 +2,9 @@
 
 import { Fragment } from "react";
 
+import { describirAjusteItem } from "@/components/ordenes/consultas";
 import type { LineaRemito, RemitoConDoctor, ResumenCuenta } from "@/components/remitos/consultas";
+import { formatPieza } from "@/lib/fdi";
 import { formatFechaLarga, formatOT, formatRemito } from "@/lib/format";
 import {
   ANCHO_TICKET_MM,
@@ -87,6 +89,7 @@ export function DocumentoRemito({
             {lineas.map((linea) => {
               const ajuste = linea.orden?.ajuste ?? 0;
               const pct = linea.orden?.ajuste_pct ?? null;
+              const items = linea.orden?.items ?? [];
               return (
                 <Fragment key={linea.id}>
                   <tr>
@@ -94,6 +97,28 @@ export function DocumentoRemito({
                     <td>{linea.orden?.paciente ?? "—"}</td>
                     <td className="num">{formatARS(linea.importe - ajuste)}</td>
                   </tr>
+                  {items.map((item) => {
+                    const ajusteItem = describirAjusteItem(item);
+                    return (
+                      <tr key={item.id}>
+                        <td colSpan={2} className="detalle">
+                          {item.cantidad} × {item.trabajo?.titulo ?? "—"}
+                          {item.piezas ? ` (${formatPieza(item.piezas)})` : ""}
+                          {ajusteItem ? ` · ${ajusteItem}` : ""}
+                          {item.ajuste_motivo ? ` · ${item.ajuste_motivo}` : ""}
+                        </td>
+                        {/* Con un solo trabajo, el importe ya está en la fila de la OT. */}
+                        <td className="num">{items.length > 1 ? formatARS(item.importe) : ""}</td>
+                      </tr>
+                    );
+                  })}
+                  {linea.orden?.color && (
+                    <tr>
+                      <td colSpan={3} className="detalle">
+                        color: {linea.orden.color}
+                      </td>
+                    </tr>
+                  )}
                   {ajuste !== 0 && (
                     <>
                       <tr>

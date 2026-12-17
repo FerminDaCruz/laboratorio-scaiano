@@ -1716,3 +1716,20 @@ referencia se guarda en pesos con `moneda = dolares`, y sin referencia se rechaz
 - `tsc` pasa
 
 ---
+
+### [2026-12-17] Remitos · El remito describe los trabajos de cada orden
+
+**Hecho**
+- El remito sólo mostraba número de OT, paciente e importe. Ahora, debajo de cada OT,
+  lista sus trabajos: cantidad × trabajo, piezas (notación FDI), la modificación de
+  precio si la hay ("descuento 10%", "precio acordado") con su motivo, y el color
+- Si la OT tiene más de un trabajo, cada uno lleva su importe; con uno solo, el importe
+  queda en la fila de la OT
+- `listarLineasDeRemito` (`src/components/remitos/consultas.ts`) trae el color de la orden
+  y sus `orden_items` con el trabajo del catálogo
+- Cambia el ticket impreso (`src/components/documentos/remito.tsx`) y el panel del
+  remito en `/remitos` (`src/components/remitos/panel-remito.tsx`)
+- Sin cambios de base: los datos ya estaban, sólo no se consultaban
+- `tsc` y `npm run build` pasan
+
+---
